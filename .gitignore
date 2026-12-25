@@ -9,3 +9,6 @@ __pycache__/
 /paper/*.log
 /paper/*.aux
 /paper/*.out
+
+# Local development instructions
+/AGENT.md

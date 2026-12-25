@@ -1,4 +1,5 @@
 """Reproduce the role, annotation and four-inspection sensitivity analyses."""
+
 import argparse
 import json
 from collections import Counter
@@ -11,6 +12,15 @@ from fixed_budget import ranks
 
 
 def who_cases(records, annotations):
+    """Identify which roles gained exchange credit and join their reader marks.
+
+    Args:
+        records: Frozen trace dictionaries.
+        annotations: Additional reader marks for the matched cases.
+
+    Returns:
+        Newly credited cases with role and reader information.
+    """
     cases = []
     for row in records:
         if row["ds"] != "WhoWhen":
@@ -21,17 +31,35 @@ def who_cases(records, annotations):
             if pred == gold or not credit(row, pred, "group"):
                 continue
             readers = annotations.get(row["id"])
-            cases.append(dict(
-                trace=row["id"], method=method, prediction=pred, reference=gold,
-                prediction_role=row["roles"][pred], reference_role=row["roles"][gold],
-                readers=len(readers) if readers is not None else 0,
-                prediction_votes=sum(pred in marks for marks in readers) if readers is not None else None,
-                reference_votes=sum(gold in marks for marks in readers) if readers is not None else None,
-            ))
+            cases.append(
+                dict(
+                    trace=row["id"],
+                    method=method,
+                    prediction=pred,
+                    reference=gold,
+                    prediction_role=row["roles"][pred],
+                    reference_role=row["roles"][gold],
+                    readers=len(readers) if readers is not None else 0,
+                    prediction_votes=(
+                        sum(pred in marks for marks in readers) if readers is not None else None
+                    ),
+                    reference_votes=(
+                        sum(gold in marks for marks in readers) if readers is not None else None
+                    ),
+                )
+            )
     return cases
 
 
 def budget_checks(records):
+    """Contrast inspection policies under alternate tie orders.
+
+    Args:
+        records: Frozen trace dictionaries.
+
+    Returns:
+        Paired recovery summaries by inspection order.
+    """
     teams = [row for row in records if row["ds"] == "ElephantTeam"]
     summaries = []
     for tie, direction in (("earlier", 1), ("later", -1)):
@@ -49,18 +77,38 @@ def budget_checks(records):
         positive = sum(value > 0 for value in differences.values())
         negative = sum(value < 0 for value in differences.values())
         discordant = positive + negative
-        summaries.append(dict(
-            tie=tie, traces=len(teams), questions=len(differences),
-            distance_hits=distance_hits, group_hits=segment_hits,
-            trace_gains=gains, trace_losses=losses, positive_questions=positive,
-            negative_questions=negative, tied_questions=len(differences)-discordant,
-            two_sided_sign_p=binomtest(positive, discordant, 0.5).pvalue if discordant else None,
-        ))
+        summaries.append(
+            dict(
+                tie=tie,
+                traces=len(teams),
+                questions=len(differences),
+                distance_hits=distance_hits,
+                group_hits=segment_hits,
+                trace_gains=gains,
+                trace_losses=losses,
+                positive_questions=positive,
+                negative_questions=negative,
+                tied_questions=len(differences) - discordant,
+                two_sided_sign_p=(
+                    binomtest(positive, discordant, 0.5).pvalue if discordant else None
+                ),
+            )
+        )
     return summaries
 
 
 def service_counts(records):
-    rows = [r for r in records if r["ds"] == "TauService" and {"CHIEF", "Qwen14"} <= r["pred"].keys()]
+    """Count eligible assistant positions in paired service groups.
+
+    Args:
+        records: Frozen trace dictionaries.
+
+    Returns:
+        Counts of assistant positions and eligible groups.
+    """
+    rows = [
+        r for r in records if r["ds"] == "TauService" and {"CHIEF", "Qwen14"} <= r["pred"].keys()
+    ]
     counts = Counter()
     maximum = 0
     for row in rows:
@@ -72,12 +120,21 @@ def service_counts(records):
         counts["assistant_references"] += roles[gold] == "assistant"
         counts["wide_reference_groups"] += groups.count(groups[gold]) > 1
         counts["extra_hits"] += credit(row, pred, "group") - credit(row, pred, "exact")
-        assistant_counts = Counter(group for role, group in zip(roles, groups) if role == "assistant")
+        assistant_counts = Counter(
+            group for role, group in zip(roles, groups) if role == "assistant"
+        )
         maximum = max(maximum, max(assistant_counts.values(), default=0))
     return dict(paired=len(rows), max_assistants_per_group=maximum, **counts)
 
 
 def compute(data, annotations, out):
+    """Export the role transitions and inspection sensitivity results.
+
+    Args:
+        data: Execution inputs for this analysis.
+        annotations: Additional reader marks for the matched cases.
+        out: Destination for the generated results.
+    """
     records = read(data)
     marks = json.loads(Path(annotations).read_text())
     out.mkdir(parents=True, exist_ok=True)
