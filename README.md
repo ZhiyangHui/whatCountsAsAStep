@@ -2,6 +2,10 @@
 
 How much does a failure localizer's score change when finding the right interaction counts as success? This repository contains the code, predictions and scoring rules for a study of **798 failed executions and 21,616 records**. A separate experiment uses 12 paired ledger tasks.
 
+> **[Download supplementary material S1 (v14.0.0)](https://github.com/ZhiyangHui/whatCountsAsAStep/archive/ce95bd3f8161f01ae82f5a66e2d0e43106be5557.zip)** · [Browse the fixed snapshot](https://github.com/ZhiyangHui/whatCountsAsAStep/tree/ce95bd3f8161f01ae82f5a66e2d0e43106be5557)
+>
+> For the full analysis, extract the downloaded ZIP and verify `replication.zip` against `SHA256SUMS`. Then extract `replication.zip` and follow the instructions in the enclosed `replication/README.md`.
+
 The steps below reproduce the main scores and five paper figures from frozen predictions. They run on a CPU and require no model service or API key.
 
 ## 1. Set up Python
